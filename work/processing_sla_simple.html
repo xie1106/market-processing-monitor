@@ -17,6 +17,15 @@ main{height:100dvh;max-width:1920px;margin:auto;padding:18px 24px 8px;display:fl
 <div id="overview"><div class="stage-grid" id="stageSummary"></div><div class="cards" id="cards"></div><section class="panel"><div class="panel-head"><div class="tabs"><button class="tab active" id="dailyTab">每日加工时效</button><button class="tab" id="styleTab">按款汇总</button></div><button class="small-button export" id="exportSummary">导出表格</button></div><div class="table-wrap"><table id="summaryTable"><thead id="summaryHead"></thead><tbody id="summaryBody"></tbody><tfoot id="summaryFoot"></tfoot></table></div><div class="help" id="tableHelp">点击入库日期，查看当天商品各环节耗时。</div></section></div>
 <div id="detail" hidden><a href="#" class="back">← 返回每日加工时效</a><div class="detail-heading"><div><h2 id="detailTitle"></h2><p class="muted" id="detailSubtitle"></p></div><button class="small-button export" id="exportDetails">导出商品明细</button></div><div class="detail-summary" id="detailSummary"></div><section class="panel detail-panel"><div class="table-wrap"><table><thead><tr><th>商品 / 规格</th><th data-help-label="batch">入库批次 / 时间</th><th data-help-label="net">净入库</th><th data-help-label="cumQc">入库至质检</th><th data-help-label="cumCar">入库至车标</th><th data-help-label="cumShelf">入库至上架</th><th data-help-label="done">已上架</th><th id="detailWithin">36H内上架</th><th data-help-label="lateDone">超时已上架</th><th data-help-label="lateOpen">超时未上架</th><th data-help-label="status">当前状态</th><th data-help-label="records">分次记录</th></tr></thead><tbody id="detailBody"></tbody></table></div></section></div>
 <footer><span id="scopeNote"></span><span id="rateNote"></span></footer>
-</main><div id="metricTooltip" class="metric-tooltip" role="tooltip" hidden></div><script>const DATA=__DATA__;
+</main><div id="metricTooltip" class="metric-tooltip" role="tooltip" hidden></div><script>
+function startDashboard(DATA){
 __VIEW__
+// __TEST_SCOPE__
+}
+(async()=>{
+ const bytes=Uint8Array.from(atob('__DATA__'),c=>c.charCodeAt(0));
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const data=JSON.parse(await new Response(stream).text());
+ startDashboard(data);
+})().catch(()=>{document.getElementById('updated').textContent='数据加载失败，请刷新页面或使用新版浏览器';});
 </script></body></html>

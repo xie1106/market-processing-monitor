@@ -43,32 +43,15 @@ def detail_link(report):
     base=json.loads(config.read_text(encoding='utf8'))['siteUrl'].rstrip('/')+'/'
     return base+'?month='+report['month']+'#overdue=all'
 
-def payloads(report,limit=14000):
+def payloads(report):
     m=report['summary'];rate=f'{100*m["rate"]:.1f}%' if m['rate'] is not None else '—'
     title='市场货加工时效日报'
-    summary=['### '+title, f'数据截止：{report["asOf"]}（北京时间）',f'入库月份：{report["month"]} · 考核36小时',
-        f'**36小时达标率：{rate}**',f'36小时内上架 {fmt(m["good"])} 件 ÷ 净入库 {fmt(m["net"])} 件',
-        f'**本月超时未上架：{fmt(m["overdue"])} 件**']
-    if report['priorMonthOverdue']:
-        summary.extend([f'往月延续超时未上架：{fmt(report["priorMonthOverdue"])} 件',f'待催办合计：{fmt(report["totalOverdue"])} 件'])
     link=detail_link(report)
-    if link:summary.append('[查看超时未上架明细（支持导出）]('+link+')')
-    summary.extend(['', 'FIFO推算；已扣匹配采购退货。未超过36小时的待上架数量也计入达标率分母。'])
-    text='\n\n'.join(summary);result=[{'msgtype':'markdown','markdown':{'title':title,'text':text}}]
-    chunks=[];chunk=[];size=0
-    for b in report['details']:
-        line=(f'**{safe(b["sku"])} · {safe(b["spec"])}**\n\n'
-            f'款号 {safe(b["style"])}｜入库单 {safe(b["inboundDoc"])}\n\n'
-            f'入库 {b["inbound"][:19]}｜超时未上架 **{fmt(b["qty"])}件**｜已入库 {b["elapsedHours"]:.1f}小时\n\n'
-            f'质检 {b["qcAt"][:19] or "未全部完成"}｜车标 {b["carAt"][:19] or "未全部完成"}｜最近上架 {b["lastShelfAt"][:19] or "暂无"}')
-        n=len(line.encode('utf8'))+10
-        if chunk and size+n>limit:chunks.append(chunk);chunk=[];size=0
-        chunk.append(line);size+=n
-    if chunk:chunks.append(chunk)
-    for i,lines in enumerate(chunks,1):
-        text=f'### 超时未上架明细（{i}/{len(chunks)}）\n\n截止 {report["asOf"]} · 36小时 · FIFO推算\n\n'+(('[打开系统明细 / 导出]('+link+')\n\n') if link else '')+'\n\n---\n\n'.join(lines)
-        result.append({'msgtype':'markdown','markdown':{'title':f'市场货超时未上架明细 {i}/{len(chunks)}','text':text}})
-    return result
+    if not link:raise ValueError('尚未配置超时未上架商品明细链接')
+    summary=['**'+title+'**', f'数据截止：{report["asOf"][:16]}',
+        f'**36小时达标率：{rate}**',f'**超时未上架：{fmt(m["overdue"])}件**',
+        '[超时未上架商品明细链接]('+link+')']
+    return [{'msgtype':'markdown','markdown':{'title':title,'text':'\n\n'.join(summary)}}]
 
 def read_config():
     config=json.loads(PRIVATE.read_text(encoding='utf-8-sig')) if PRIVATE.exists() else {}
