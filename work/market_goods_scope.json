@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "classificationComplete": false,
+  "rule": "先确认属于市场货，再筛选质检或外采挂吊牌（不用质检）任一动作；质检日志不能单独证明市场货身份",
+  "nonMarketStyles": {
+    "4508W25": "用户明确确认非市场货",
+    "13375W24": "用户明确确认非市场货",
+    "8088S27": "用户明确确认非市场货"
+  },
+  "ownGoodsStylePatterns": ["^[0-9]+(?:W25|W24|S27)$"],
+  "ownGoodsPatternBasis": "用户确认：W25为自有25年秋冬、W24为自有24年秋冬、S27为自有27年春夏；当前仅匹配数字款号加完整季节后缀，避免误伤W325、AW25139等市场款号",
+  "candidatePrefixExceptions": ["WM"],
+  "prefixExceptionBasis": "用户说明WM前缀也可能是市场货；只保留候选，不据此前缀认定全部是市场货",
+  "marketStyles": {},
+  "marketSkus": {},
+  "missing": "已可按明确季节款号排除自有货；WM前缀仅表示可能是市场货，其余编码仍需可靠来源确认，未扩大到其他年份季节或任意含WS字样的款号"
+}

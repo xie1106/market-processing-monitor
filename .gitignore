@@ -1,0 +1,7 @@
+.private/
+work/jst-live/
+work/github-auth/
+__pycache__/
+*.pyc
+.env*
+outputs/
