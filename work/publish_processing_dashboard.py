@@ -83,13 +83,17 @@ def main():
         target=files['docs/index.html'];verified=False
         for attempt in range(36):
             try:
-                request=Request(c['siteUrl']+'?deployment='+commit_sha,headers={'Cache-Control':'no-cache','User-Agent':'market-processing-monitor'})
-                with urlopen(request,timeout=25) as res:content=res.read()
-                if hashlib.sha256(content).digest()==hashlib.sha256(target).digest():verified=True;break
+                build=api(base+'/pages/builds/latest')
+                if build.get('status')=='errored':raise ValueError('GitHub Pages build failed')
+                if build.get('status')=='built' and build.get('commit')==commit_sha:
+                    published=api(base+'/git/trees/'+commit_sha+'?recursive=1')
+                    entry=next((e for e in published['tree'] if e['path']=='docs/index.html'),None)
+                    if entry and entry['sha']==sha(target):verified=True;break
             except Exception:pass
             print(json.dumps({'waitingForPages':attempt+1}),flush=True);time.sleep(5)
         if not verified:raise ValueError('Pages deployment not yet verified; stop before sending link as current data')
-        result['liveVerified']=True
+        result['pagesBuildVerified']=True
+        result['verification']='GitHub Pages build commit and published index blob match local snapshot'
     (ROOT/'work/jst-live/publish-status.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
     print(json.dumps(result,ensure_ascii=False))
 
