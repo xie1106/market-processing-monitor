@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parent.parent
 AUTH=Path('C:/Users/Administrator/Documents/Codex/2026-12-07/new-chat-3/.private/github-token.txt')
 
 def files_for_publish():
-    names=['build_processing_sla_page.mjs','processing_sla_simple.html','sla_simple_view.js','sla_help.js',
+    names=['build_processing_sla_page.mjs','processing_sla_simple.html','sla_simple_view.js','sla_mobile_view.js','sla_help.js',
         'sla_stage_intervals.mjs','refresh_jst_dashboard.py','sync_jst_processing.py','sync_jst_worklogs.py',
         'sync_jst_returns.py','build_jst_fifo.py','reconcile_jst_processing.py','reconcile_jst_returns.py',
         'reconcile_jst_inbound_adjustments.py','refresh_jst_partial.py','market_goods_scope.json','reviewed_return_groups.json',

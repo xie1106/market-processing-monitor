@@ -24,7 +24,7 @@ for(const b of data.batches){
  delete b.owner;
 }
 const template=await fs.readFile(path.join(here,'processing_sla_simple.html'),'utf8');
-const script=await fs.readFile(path.join(here,'sla_help.js'),'utf8')+'\n'+await fs.readFile(path.join(here,'sla_simple_view.js'),'utf8');
+const script=await fs.readFile(path.join(here,'sla_help.js'),'utf8')+'\n'+await fs.readFile(path.join(here,'sla_mobile_view.js'),'utf8')+'\n'+await fs.readFile(path.join(here,'sla_simple_view.js'),'utf8');
 // Keep the complete offline snapshot, while transferring repeated records once in gzip form.
 const json=JSON.stringify(data),packed=gzipSync(Buffer.from(json),{level:9}).toString('base64');
 const html=template.replace('__DATA__',()=>packed).replace('__VIEW__',()=>script);
