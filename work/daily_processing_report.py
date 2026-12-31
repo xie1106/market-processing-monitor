@@ -1,13 +1,25 @@
 """Daily 36H FIFO report; preview by default, explicit --send posts to DingTalk."""
 import argparse, base64, csv, hashlib, hmac, io, json, os, time
-from datetime import datetime
+from datetime import datetime,timedelta
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, urlencode
 from urllib.request import Request, urlopen
 from sync_jst_processing import CHINA, parse_date, date_text, save
 
 ROOT=Path(__file__).resolve().parent.parent
-PRIVATE=ROOT/'.private'/'dingtalk-config.json'
+PRIVATE=ROOT/'.private'/'dingtalk-config-new.json'
+
+def previous_day_cutoff(now=None):
+    now=now or datetime.now(CHINA)
+    return date_text(now.replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(seconds=1))
+
+def delivery_key(previous_day=False,now=None):
+    now=now or datetime.now(CHINA)
+    return now.strftime('%Y-%m-%d')+('-11:00-36H' if previous_day else '-19:00-36H')
+
+def report_directory(asof,previous_day=False):
+    base=ROOT/'outputs/daily-reports'/asof[:10]
+    return base/'previous-day' if previous_day else base
 
 def make_report(source,month=None):
     if not source.get('apiScanComplete'):raise ValueError('数据抓取未完成，禁止发送')
@@ -31,8 +43,11 @@ def make_report(source,month=None):
     current=measure([b for b in batches if b['inbound'].startswith(month)])
     current['overdue']=sum(b['qty'] for b in details if b['month']==month)
     previous=sum(b['qty'] for b in details if b['month']<month)
-    return {'asOf':asof,'month':month,'hours':36,'summary':current,'priorMonthOverdue':previous,
+    report={'asOf':asof,'month':month,'hours':36,'summary':current,'priorMonthOverdue':previous,
         'totalOverdue':current['overdue']+previous,'details':details}
+    for key in ('reportMode','refreshedAt'):
+        if key in source:report[key]=source[key]
+    return report
 
 def fmt(n):return f'{n:,.2f}'.rstrip('0').rstrip('.')
 def safe(s):return str(s).replace('\n',' ').replace('\r',' ').replace('`','').replace('*','').replace('#','')
@@ -55,21 +70,30 @@ def payloads(report):
 
 def read_config():
     config=json.loads(PRIVATE.read_text(encoding='utf-8-sig')) if PRIVATE.exists() else {}
-    webhook=os.getenv('DINGTALK_WEBHOOK') or config.get('webhook')
-    secret=os.getenv('DINGTALK_SECRET') or config.get('secret')
+    if config.get('enabled') is not True:raise ValueError('新钉钉群尚未配置启用；已停止向旧群发送')
+    webhook=config.get('webhook')
+    secret=config.get('secret')
     if not webhook:raise ValueError('尚未配置目标钉钉群机器人Webhook')
+    if not isinstance(secret,str) or not secret.startswith('SEC'):raise ValueError('新群加签密钥尚未配置完整')
     endpoint=urlparse(webhook)
     if endpoint.scheme!='https' or endpoint.hostname!='oapi.dingtalk.com' or endpoint.path!='/robot/send' or not parse_qs(endpoint.query).get('access_token'):
         raise ValueError('钉钉Webhook格式无效')
     return webhook,secret
 
+def check_freshness(report,now):
+    previous=report.get('reportMode')=='previous-day'
+    if previous:
+        if report['asOf']!=previous_day_cutoff(now):raise ValueError('昨日日报截止必须为前一天23:59:59，禁止混入当天或更早快照')
+        if not report.get('refreshedAt'):raise ValueError('缺少本次完整同步完成时间，禁止发送旧快照')
+    age=(now-parse_date(report['refreshedAt'] if previous else report['asOf'])).total_seconds()
+    if age<0 or age>7200:raise ValueError('完整同步距今超过两小时，必须先更新后再发送')
+
 def send_report(report,messages,state_path,transport=None):
     webhook,secret=read_config()
     now=datetime.now(CHINA)
-    age=(now-parse_date(report['asOf'])).total_seconds()
-    if age<0 or age>7200:raise ValueError('数据截止超过两小时，必须先完整更新后再发送')
+    check_freshness(report,now)
     state=json.loads(state_path.read_text(encoding='utf8')) if state_path.exists() else {'runs':{}}
-    run_key=now.strftime('%Y-%m-%d')+'-19:00-36H'
+    run_key=delivery_key(report.get('reportMode')=='previous-day',now)
     run=state['runs'].setdefault(run_key,{'sent':[],'asOf':report['asOf']})
     if run.get('complete'):return {'status':'already_sent','date':run_key}
     if run['sent'] and run['asOf']!=report['asOf']:raise ValueError('当日日报部分已发送，需使用原快照续发，避免混入不同数据')
@@ -95,7 +119,7 @@ def send_report(report,messages,state_path,transport=None):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--send',action='store_true');parser.add_argument('--input',default='work/jst-live/fifo-report.json');args=parser.parse_args()
     source=json.loads((ROOT/args.input).read_text(encoding='utf8'));r=make_report(source)
-    dest=ROOT/'outputs/daily-reports'/r['asOf'][:10];dest.mkdir(parents=True,exist_ok=True)
+    dest=report_directory(r['asOf'],r.get('reportMode')=='previous-day');dest.mkdir(parents=True,exist_ok=True)
     messages=payloads(r);save(dest/'report.json',r);save(dest/'dingtalk-preview.json',messages)
     (dest/'钉钉日报预览.md').write_text('\n\n---\n\n'.join(m['markdown']['text'] for m in messages),encoding='utf8')
     fields={'month':'入库月份','style':'款号','sku':'商品编码','spec':'规格','inboundDoc':'入库单','inbound':'入库时间','qty':'超时未上架件数','elapsedHours':'已入库小时','qcAt':'质检全部完成时间','carAt':'车标全部完成时间','lastShelfAt':'最近上架时间'}

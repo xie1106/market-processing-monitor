@@ -13,8 +13,8 @@ def secrets(obj):
     elif isinstance(obj,list):
         for v in obj:yield from secrets(v)
 private=list(secrets(config))
-ding_config=root/'.private/dingtalk-config.json'
-if ding_config.exists():private.extend(secrets(json.loads(ding_config.read_text(encoding='utf-8-sig'))))
+for ding_config in (root/'.private').glob('dingtalk-config*.json'):
+    private.extend(secrets(json.loads(ding_config.read_text(encoding='utf-8-sig'))))
 files=['index.html','使用说明.md']
 for n in files:
     content=(out/n).read_text(encoding='utf8')

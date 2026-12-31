@@ -28,7 +28,7 @@ def files_for_publish():
                 else:find(v)
         elif isinstance(value,list):
             for v in value:find(v)
-    for p in [ROOT/'.private/dingtalk-config.json',Path('C:/Users/Administrator/Documents/Codex/2026-12-07/new-chat-3/.private/jst-config.json'),Path('C:/Users/Administrator/Documents/Codex/2026-12-08/new-chat-3/work/github-auth/session.json')]:
+    for p in [*sorted((ROOT/'.private').glob('dingtalk-config*.json')),Path('C:/Users/Administrator/Documents/Codex/2026-12-07/new-chat-3/.private/jst-config.json'),Path('C:/Users/Administrator/Documents/Codex/2026-12-08/new-chat-3/work/github-auth/session.json')]:
         if p.exists():find(json.loads(p.read_text(encoding='utf-8-sig')))
     for name,body in files.items():
         if any(s.encode() in body for s in secrets if s):raise ValueError('Secret detected in '+name)
