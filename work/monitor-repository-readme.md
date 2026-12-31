@@ -18,4 +18,6 @@
 
 本机已设置北京时间周一至周日每天11:00开始同步，完成数量检查、网页生成及线上发布验证后，向新配置的钉钉群发送截至前一天23:59:59的日报，排除当天入库、加工和退货记录。日报固定36小时，仅发一条消息：标题、实际数据截止时间（精确到分钟）、截止日所属月份累计36小时达标率、该月超时未上架数量及对应明细链接。每月1日发送上月最后一天截止的数据。完整明细在网页查看、导出，不再逐条发群。跨月未完工继续在原入库月份跟踪。此计划依赖配置本机开机联网且Codex运行，并非GitHub Actions云端抓取任务。
 
+每次正式日报通过消息参数`at.isAtAll=true`提醒所有人，正文保持上述五项，已成功日报不额外补发。
+
 定时日报入口：`python work/run_daily_processing.py --previous-day --send`。手动实时更新：`python work/run_daily_processing.py`（更新并发布，不发群）。发布入口：`python work/publish_processing_dashboard.py --publish --wait`。新群机器人配置只从本机`.private/dingtalk-config-new.json`读取，需`enabled=true`及加签密钥，不回退到旧群或环境变量。昨日日报以本次完整同步完成时间检查两小时新鲜度，数据截止固定为昨日末，不用发送时间冒充数据截止。

@@ -66,7 +66,7 @@ def payloads(report):
     summary=['**'+title+'**', f'数据截止：{report["asOf"][:16]}',
         f'**36小时达标率：{rate}**',f'**超时未上架：{fmt(m["overdue"])}件**',
         '[超时未上架商品明细链接]('+link+')']
-    return [{'msgtype':'markdown','markdown':{'title':title,'text':'\n\n'.join(summary)}}]
+    return [{'msgtype':'markdown','markdown':{'title':title,'text':'\n\n'.join(summary)},'at':{'isAtAll':True}}]
 
 def read_config():
     config=json.loads(PRIVATE.read_text(encoding='utf-8-sig')) if PRIVATE.exists() else {}
